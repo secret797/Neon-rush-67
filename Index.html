@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Rush — versão própria</title>
+<style>
+:root{--bg:#07111f;--panel:#101f35;--cyan:#35e7ff;--pink:#ff4db8;--gold:#ffd75e;--text:#f3f8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#17345b,#050a13 68%);color:var(--text);font:15px system-ui,Arial;min-height:100vh}
+header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid #294466;background:#07111fe8;position:sticky;top:0;z-index:4}
+h1{font-size:21px;margin:0;color:var(--cyan);letter-spacing:1px}small,.muted{color:#a8bdd8}.wrap{max-width:1100px;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,1fr);gap:14px}
+.panel{background:linear-gradient(145deg,#132742ee,#0b1729f5);border:1px solid #284667;border-radius:16px;padding:14px;box-shadow:0 12px 32px #0005}.gamebox{padding:0;overflow:hidden;position:relative}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/10;background:#071326;touch-action:manipulation}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:7px;flex-wrap:wrap}.pill{background:#07111fdd;border:1px solid #3a5b7c;border-radius:999px;padding:6px 10px;font-weight:700;font-size:12px}
+.overlay{position:absolute;inset:0;background:#06101bd9;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}.overlay.hidden{display:none}.overlay h2{margin:0 0 8px;color:var(--cyan)}.overlay p{max-width:340px;line-height:1.5}
+button,input,select{font:inherit;border-radius:10px;border:1px solid #355779;padding:9px 11px;background:#081526;color:var(--text);max-width:100%}button{cursor:pointer;background:linear-gradient(135deg,#087eac,#4c4de2);border:0;font-weight:750}button.secondary{background:#1c304b;border:1px solid #3c5d80}button.danger{background:#91345b}button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.stack{display:grid;gap:9px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{flex:1}.tabs button.active{outline:2px solid var(--cyan)}.tab{display:none}.tab.active{display:block}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0a1729;border:1px solid #284462;padding:10px;border-radius:12px;margin:8px 0}.item strong{display:block}.tag{font-size:11px;color:var(--gold)}.note{font-size:12px;color:#a8bdd8;line-height:1.45}.status{min-height:20px;color:var(--gold);font-size:13px}.big{font-size:24px;font-weight:900}.mobile-controls{display:flex;justify-content:center;gap:12px;padding:10px}.mobile-controls button{font-size:21px;min-width:70px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;padding:9px}.panel{padding:11px}header{position:relative}.gamebox canvas{aspect-ratio:4/3}}
+</style>
+</head>
+<body>
+<header><div><h1>⚡ NEON RUSH</h1><small>Runner 3D estilizado • projeto original</small></div><div id="accountBadge" class="pill">Visitante</div></header>
+<main class="wrap">
+<section class="stack">
+ <div class="panel gamebox">
+  <canvas id="game" width="960" height="600" aria-label="Jogo de corrida"></canvas>
+  <div class="hud"><span class="pill">🪙 <b id="runCoins">0</b></span><span class="pill">⏱️ <b id="timer">0.0</b>s</span><span class="pill">🏁 <b id="distance">0</b> m</span></div>
+  <div id="overlay" class="overlay"><div><h2 id="overlayTitle">NEON RUSH</h2><p id="overlayText">Desvie dos obstáculos e corra o máximo que conseguir. Toque em jogar para começar.</p><button id="startBtn">▶ JOGAR</button></div></div>
+ </div>
+ <div class="panel"><div class="row" style="justify-content:space-between"><div><span class="muted">Moedas da conta</span><div class="big">🪙 <span id="wallet">0</span></div></div><div><span class="muted">Melhor distância</span><div class="big">🏆 <span id="best">0</span> m</div></div></div><div class="mobile-controls"><button id="leftBtn" class="secondary">⬅️</button><button id="jumpBtn">⬆️ PULAR</button><button id="rightBtn" class="secondary">➡️</button></div><p class="note">Teclado: ←/A e →/D para mudar de faixa; Espaço/↑ para pular. No celular, use os botões ou deslize na área do jogo.</p></div>
+</section>
+<aside class="panel">
+ <div class="tabs">
+  <button class="active" data-tab="login">Conta</button><button data-tab="skins">Skins</button><button data-tab="trade">Trade</button><button data-tab="codes">Códigos</button><button data-tab="rank">Ranking</button><button data-tab="settings">Config.</button>
+ </div>
+ <section class="tab active" id="tab-login"><h2>👤 Sistema de contas</h2><p class="note">Crie um nome único neste navegador e entre nele depois. Esta demonstração salva localmente neste aparelho; não é uma conta online global.</p><div class="stack"><input id="username" maxlength="18" placeholder="Nome (3–18 caracteres)"><input id="password" type="password" maxlength="40" placeholder="Senha (mínimo 4 caracteres)"><div class="row"><button id="registerBtn">Criar conta</button><button class="secondary" id="loginBtn">Entrar</button></div><button class="secondary" id="logoutBtn">Sair da conta</button><div class="status" id="accountStatus"></div></div></section>
+ <section class="tab" id="tab-skins"><h2>🎭 Garagem de skins</h2><p class="note">Equipe skins que você possui. Skins são cosméticas nesta versão.</p><div id="skinList"></div></section>
+ <section class="tab" id="tab-trade"><h2>🔁 Troca de skins</h2><p class="note">Protótipo local: selecione duas skins que você possui para simular uma troca. Para trocar com outras pessoas de verdade é necessário servidor online.</p><div class="stack"><label>Entregar <select id="tradeFrom"></select></label><label>Receber <select id="tradeTo"></select></label><button id="tradeBtn">Confirmar troca local</button><div class="status" id="tradeStatus"></div></div></section>
+ <section class="tab" id="tab-codes"><h2>🎟️ Códigos</h2><p class="note">Código especial <b>THE GRIN</b>: só pode ser resgatado pela conta <b>Cearaz</b>. O nome é conferido exatamente.</p><div class="row"><input id="codeInput" placeholder="Digite um código" style="flex:1;min-width:130px"><button id="redeemBtn">Resgatar</button></div><div id="codeStatus" class="status"></div><p class="note">Código disponível nesta demo: <b>THEGRIN</b> (somente Cearaz).</p></section>
+ <section class="tab" id="tab-rank"><h2>🏆 Top ranking de moedas</h2><p class="note">Ranking salvo neste navegador. Não representa jogadores de outros dispositivos.</p><div id="ranking"></div></section>
+ <section class="tab" id="tab-settings"><h2>⚙️ Configurações</h2><div class="stack"><label>Qualidade gráfica <select id="quality"><option value="high">Alta</option><option value="low">Leve (melhor para celular)</option></select></label><label>Som <select id="sound"><option value="on">Ligado</option><option value="off">Desligado</option></select></label><label>Velocidade inicial <select id="speed"><option value="normal">Normal</option><option value="slow">Tranquila</option><option value="fast">Rápida</option></select></label><button id="saveSettings">Salvar configurações</button><div class="status" id="settingsStatus"></div><p class="note">Os ajustes ficam salvos no navegador.</p></div></section>
+</aside>
+</main>
+<script>
+(()=> {
+const $=id=>document.getElementById(id), KEY='neonRush_accounts_v1', SESSION='neonRush_session_v1', SETTINGS='neonRush_settings_v1';
+const storage={getItem(k){try{return window.localStorage.getItem(k)}catch(e){return null}},setItem(k,v){try{window.localStorage.setItem(k,v);return true}catch(e){return false}},removeItem(k){try{window.localStorage.removeItem(k)}catch(e){}}};
+const skins=[{id:'runner',name:'Runner Azul',price:0},{id:'sunset',name:'Sunset',price:35},{id:'cyber',name:'Cyber Roxo',price:80},{id:'thegrin',name:'The Grin',price:0,locked:true}];
+let accounts=read(KEY,{}), current=null, run={active:false,coins:0,time:0,distance:0,lane:1,jump:0,obstacles:[],pickups:[],spawn:0,last:0,speed:1}, settings=read(SETTINGS,{quality:'high',sound:'on',speed:'normal'}), swipeX=0, swipeY=0;
+function read(k,f){try{return JSON.parse(storage.getItem(k))||f}catch{return f}}
+function save(){return storage.setItem(KEY,JSON.stringify(accounts))}
+function user(){return current?accounts[current]:null}
+function msg(id,t){$(id).textContent=t}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function refresh(){
+ $('accountBadge').textContent=current?'👤 '+current:'Visitante';
+ $('wallet').textContent=user()?.coins||0;$('best').textContent=user()?.best||0;
+ renderSkins();renderTrade();renderRank();
+}
+function register(){
+ let n=$('username').value.trim(),p=$('password').value;
+ if(!/^[\p{L}\p{N}_-]{3,18}$/u.test(n))return msg('accountStatus','Use 3–18 letras, números, _ ou -.');
+ if(p.length<4)return msg('accountStatus','A senha precisa ter pelo menos 4 caracteres.');
+ if(accounts[n.toLowerCase()])return msg('accountStatus','Esse nome já está em uso. Escolha outro.');
+ accounts[n.toLowerCase()]={name:n,password:p,coins:0,best:0,skins:['runner'],equipped:'runner',codes:[],created:Date.now()};
+ current=n.toLowerCase();save();storage.setItem(SESSION,current);msg('accountStatus','Conta criada e login realizado!');refresh();
+}
+function login(){
+ let n=$('username').value.trim().toLowerCase(),p=$('password').value;
+ if(!accounts[n]||accounts[n].password!==p)return msg('accountStatus','Nome ou senha incorretos.');
+ current=n;storage.setItem(SESSION,current);msg('accountStatus','Login realizado!');refresh();
+}
+function logout(){current=null;storage.removeItem(SESSION);msg('accountStatus','Você saiu da conta.');refresh()}
+function renderSkins(){
+ const u=user();$('skinList').innerHTML='';
+ skins.forEach(s=>{
+  const owned=u?.skins.includes(s.id), equipped=u?.equipped===s.id;
+  let el=document.createElement('div');el.className='item';
+  let left=document.createElement('div');left.innerHTML='<strong>'+escapeHtml(s.name)+'</strong><span class="tag">'+(owned?(equipped?'EQUIPADA':'DESBLOQUEADA'):(s.id==='thegrin'?'Código especial':'🪙 '+s.price)+'</span>';
+  let b=document.createElement('button');b.textContent=owned?(equipped?'Equipado':'Equipar'):(s.id==='thegrin'?'Só por código':'Comprar');
+  b.disabled=!u||equipped||(!owned&&(s.id==='thegrin'||u.coins<s.price));
+  b.onclick=()=>{if(!user())return;if(owned)user().equipped=s.id;else{user().coins-=s.price;user().skins.push(s.id)}save();refresh()};
+  el.append(left,b);$('skinList').append(el);
+ });
+}
+function renderTrade(){
+ const u=user(),from=$('tradeFrom'),to=$('tradeTo');from.innerHTML='';to.innerHTML='';
+ (u?.skins||[]).forEach(id=>{let s=skins.find(x=>x.id===id),o=document.createElement('option');o.value=id;o.textContent=s?.name||id;from.append(o)});
+ skins.filter(s=>!u?.skins.includes(s.id)).forEach(s=>{let o=document.createElement('option');o.value=s.id;o.textContent=s.name;to.append(o)});
+ $('tradeBtn').disabled=!u||!from.value||!to.value;
+}
+function renderRank(){
+ let arr=Object.values(accounts).sort((a,b)=>b.coins-a.coins).slice(0,10);$('ranking').innerHTML='';
+ if(!arr.length){$('ranking').innerHTML='<p class="note">Ainda não há jogadores registrados.</p>';return}
+ arr.forEach((a,i)=>{let d=document.createElement('div');d.className='item';d.innerHTML='<strong>'+(i+1)+'. '+escapeHtml(a.name)+'</strong><b>🪙 '+a.coins+'</b>';$('ranking').append(d)});
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id==='tab-'+b.dataset.tab))});
+$('registerBtn').onclick=register;$('loginBtn').onclick=login;$('logoutBtn').onclick=logout;
+$('tradeBtn').onclick=()=>{const u=user(),a=$('tradeFrom').value,b=$('tradeTo').value;if(!u)return msg('tradeStatus','Entre em uma conta primeiro.');if(!a||!b||a===b)return msg('tradeStatus','Escolha duas skins diferentes.');if(!u.skins.includes(a)||u.skins.includes(b))return msg('tradeStatus','Troca inválida.');u.skins=u.skins.filter(x=>x!==a);u.skins.push(b);if(u.equipped===a)u.equipped='runner';save();refresh();msg('tradeStatus','Troca simulada concluída!')};
+$('redeemBtn').onclick=()=>{
+ const u=user(),code=$('codeInput').value.trim().toUpperCase();
+ if(!u)return msg('codeStatus','Entre em uma conta primeiro.');
+ if(code!=='THEGRIN')return msg('codeStatus','Código inválido.');
+ if(u.name.toLowerCase()!=='cearaz')return msg('codeStatus','Este código só pode ser usado pela conta Cearaz.');
+ if(u.codes.includes(code))return msg('codeStatus','Você já resgatou este código.');
+ u.codes.push(code);if(!u.skins.includes('thegrin'))u.skins.push('thegrin');u.equipped='thegrin';save();refresh();msg('codeStatus','THE GRIN desbloqueado e equipado! 😈');
+};
+$('tradeFrom').onchange=renderTrade;$('tradeTo').onchange=renderTrade;
+$('saveSettings').onclick=()=>{settings={quality:$('quality').value,sound:$('sound').value,speed:$('speed').value};storage.setItem(SETTINGS,JSON.stringify(settings));msg('settingsStatus','Configurações salvas!');};
+$('quality').value=settings.quality;$('sound').value=settings.sound;$('speed').value=settings.speed;
+const canvas=$('game'),ctx=canvas.getContext('2d');let W=canvas.width,H=canvas.height;
+function road(){
+ ctx.clearRect(0,0,W,H);
+ let grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#122c52');grad.addColorStop(1,'#050a14');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // skyline
+ for(let i=0;i<18;i++){let x=i*58+(i%3)*9,h=80+(i*37%115);ctx.fillStyle=i%2?'#102947':'#172f4d';ctx.fillRect(x,245-h,42,h);if(settings.quality!=='low'){for(let y=255-h;y<235;y+=18)for(let xx=x+8;xx<x+37;xx+=13){ctx.fillStyle='#2dd9f344';ctx.fillRect(xx,y,5,7)}}}
+ ctx.fillStyle='#1a2e48';ctx.beginPath();ctx.moveTo(260,245);ctx.lineTo(700,245);ctx.lineTo(1000,600);ctx.lineTo(-40,600);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#31dfff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(260,245);ctx.lineTo(-40,600);ctx.moveTo(700,245);ctx.lineTo(1000,600);ctx.stroke();
+ for(let i=1;i<=2;i++){ctx.strokeStyle='#59728b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(260+(440/3)*i,245);ctx.lineTo(-40+(1040/3)*i,600);ctx.stroke()}
+ for(let z=0;z<10;z++){let y=250+((z*49+run.distance*7)%350);let t=(y-245)/355;ctx.strokeStyle='#284764';ctx.lineWidth=1+t*2;ctx.beginPath();ctx.moveTo(260-t*300,y);ctx.lineTo(700+t*300,y);ctx.stroke()}
+}
+function laneX(lane,y){let t=(y-245)/355;return W/2+(lane-1)*(70+t*155)}
+function drawPlayer(){
+ let x=laneX(run.lane,500),y=500-run.jump*90,scale=.8;
+ const u=user(),skin=u?u.equipped:'runner';
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ if(skin==='thegrin'){
+  ctx.fillStyle='#0789ff';ctx.fillRect(-36,-35,72,75);ctx.fillRect(-65,-30,25,72);ctx.fillRect(40,-30,25,72);ctx.fillRect(-31,38,25,55);ctx.fillRect(6,38,25,55);
+  ctx.fillStyle='#05bfff';ctx.beginPath();ctx.moveTo(-38,-35);ctx.quadraticCurveTo(-58,-80,-20,-99);ctx.lineTo(0,-126);ctx.lineTo(18,-99);ctx.quadraticCurveTo(58,-80,38,-35);ctx.closePath();ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.ellipse(-16,-73,10,7,0,0,7);ctx.ellipse(16,-73,10,7,0,0,7);ctx.fill();ctx.fillStyle='#071326';ctx.fillRect(-19,-75,5,5);ctx.fillRect(13,-75,5,5);ctx.strokeStyle='white';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,-53,22,.1,3.04);ctx.stroke();
+ }else{
+  ctx.fillStyle=skin==='sunset'?'#ff8b50':skin==='cyber'?'#b55cff':'#12d8ff';
+  ctx.fillRect(-27,-38,54,67);ctx.fillRect(-51,-32,20,62);ctx.fillRect(31,-32,20,62);ctx.fillRect(-23,28,18,48);ctx.fillRect(5,28,18,48);
+  ctx.fillStyle='#f4fbff';ctx.beginPath();ctx.arc(-10,-52,7,0,7);ctx.arc(10,-52,7,0,7);ctx.fill();ctx.fillStyle='#071326';ctx.beginPath();ctx.arc(-10,-52,3,0,7);ctx.arc(10,-52,3,0,7);ctx.fill();
+ }
+ ctx.restore();
+}
+function drawObjects(){
+ for(const o of run.obstacles.concat(run.pickups)){
+  const y=o.y,x=laneX(o.lane,y),t=(y-245)/355,s=.25+t*1.25;
+  if(o.coin){ctx.fillStyle='#ffd75e';ctx.beginPath();ctx.arc(x,y,9*s+3,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff2a8';ctx.lineWidth=3*s;ctx.stroke()}
+  else{ctx.fillStyle=o.type==='high'?'#ff4db8':'#ff644d';ctx.fillRect(x-18*s,y-25*s,36*s,35*s);ctx.fillStyle='#ffd6c5';ctx.fillRect(x-12*s,y-17*s,24*s,4*s)}
+ }
+}
+function draw(){road();drawObjects();drawPlayer();if(!run.active&&$('overlay').classList.contains('hidden')===false)return;requestAnimationFrame(draw)}
+function start(){
+ if(!user()){msg('accountStatus','Crie uma conta ou entre antes de jogar.');document.querySelector('[data-tab="login"]').click();return}
+ run={active:true,coins:0,time:0,distance:0,lane:1,jump:0,obstacles:[],pickups:[],spawn:0,last:performance.now(),speed:settings.speed==='slow'?.75:settings.speed==='fast'?1.45:1};
+ $('overlay').classList.add('hidden');$('startBtn').textContent='▶ JOGAR DE NOVO';$('runCoins').textContent='0';$('timer').textContent='0.0';$('distance').textContent='0';requestAnimationFrame(tick);
+}
+function end(reason){
+ run.active=false;const u=user();if(u){u.best=Math.max(u.best,Math.floor(run.distance));u.coins+=run.coins;save();refresh()}
+ $('overlayTitle').textContent='FIM DE JOGO';$('overlayText').textContent=reason+' Você coletou '+run.coins+' moedas nesta corrida e percorreu '+Math.floor(run.distance)+' m.';$('overlay').classList.remove('hidden');
+}
+function move(d){if(run.active)run.lane=Math.max(0,Math.min(2,run.lane+d))}
+function jump(){if(run.active&&run.jump===0){run.jump=1;setTimeout(()=>run.jump=0,650)}}
+function tick(now){
+ if(!run.active)return;
+ const dt=Math.min((now-run.last)/1000,.05);run.last=now;run.time+=dt;run.distance+=dt*12*run.speed;
+ const rate=run.speed*(settings.quality==='low'?1:1.15);
+ run.spawn-=dt;
+ if(run.spawn<=0){run.spawn=.75+Math.random()*.55;let lane=Math.floor(Math.random()*3);if(Math.random()<.55)run.pickups.push({lane,y:260,coin:true});else run.obstacles.push({lane,y:260,type:Math.random()<.5?'low':'high'})}
+ [...run.obstacles,...run.pickups].forEach(o=>o.y+=dt*260*rate);
+ run.obstacles=run.obstacles.filter(o=>o.y<630);run.pickups=run.pickups.filter(o=>o.y<630);
+ for(const o of run.obstacles){if(o.lane===run.lane&&o.y>460&&o.y<525&&run.jump<.7){draw();return end('Você bateu em um obstáculo!')}}
+ for(let i=run.pickups.length-1;i>=0;i--){let o=run.pickups[i];if(o.lane===run.lane&&o.y>465&&o.y<525){run.pickups.splice(i,1);run.coins++;$('runCoins').textContent=run.coins;run.time=0;$('timer').textContent='0.0';draw();return end('A regra especial foi ativada: pegar uma moeda reinicia o cronômetro e encerra a corrida!')}}
+ $('timer').textContent=run.time.toFixed(1);$('distance').textContent=Math.floor(run.distance);draw();requestAnimationFrame(tick);
+}
+$('startBtn').onclick=start;$('leftBtn').onclick=()=>move(-1);$('rightBtn').onclick=()=>move(1);$('jumpBtn').onclick=jump;
+document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))move(-1);if(['ArrowRight','d','D'].includes(e.key))move(1);if([' ','ArrowUp','w','W'].includes(e.key)){e.preventDefault();jump()}});
+canvas.addEventListener('touchstart',e=>{swipeX=e.changedTouches[0].clientX;swipeY=e.changedTouches[0].clientY},{passive:true});
+canvas.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-swipeX,dy=e.changedTouches[0].clientY-swipeY;if(Math.abs(dx)>25)move(dx>0?1:-1);else if(dy<-20)jump()},{passive:true});
+const session=storage.getItem(SESSION);if(session&&accounts[session])current=session;refresh();draw();
+})();
+</script>
+</body>
+</html>
